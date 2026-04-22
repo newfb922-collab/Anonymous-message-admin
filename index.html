@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>REHAN ADMIN | Anonymous Inbox</title>
+    <link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;600&display=swap" rel="stylesheet">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Geist', sans-serif; }
+        body { background: #050505; color: #fff; padding: 20px; }
+        
+        .admin-container { max-width: 800px; margin: 0 auto; }
+        header { text-align: center; margin-bottom: 30px; border-bottom: 1px solid #222; padding-bottom: 20px; }
+        h1 { color: #5a67eb; font-size: 24px; }
+
+        .msg-card { 
+            background: #111; border: 1px solid #222; border-radius: 15px; 
+            padding: 20px; margin-bottom: 15px; position: relative;
+            animation: slideIn 0.5s ease;
+        }
+
+        @keyframes slideIn { from { opacity: 0; transform: translateX(-10px); } to { opacity: 1; transform: translateX(0); } }
+
+        .msg-text { color: #00ffcc; font-size: 15px; line-height: 1.5; margin-bottom: 10px; }
+        .msg-time { font-size: 10px; color: #555; text-transform: uppercase; }
+
+        .btn-delete { 
+            position: absolute; top: 15px; right: 15px; 
+            background: rgba(255, 77, 77, 0.1); color: #ff4d4d; 
+            border: 1px solid #ff4d4d; padding: 5px 10px; border-radius: 8px; 
+            font-size: 11px; cursor: pointer; transition: 0.3s;
+        }
+        .btn-delete:hover { background: #ff4d4d; color: #fff; }
+
+        .no-msg { text-align: center; color: #444; margin-top: 50px; font-size: 14px; }
+    </style>
+</head>
+<body>
+
+    <div class="admin-container">
+        <header>
+            <h1>REHAN <span style="color:#fff">INBOX</span></h1>
+            <p style="color:#666; font-size:12px;">Admin Panel - Anonymous Messages</p>
+        </header>
+
+        <div id="messages-container">
+            <div class="no-msg">Checking for new messages...</div>
+        </div>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+        import { getFirestore, collection, onSnapshot, query, orderBy, deleteDoc, doc } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyCBDf2bhuMzbLo0OST-leggQm2QxxWyW_U",
+            authDomain: "rehan-toolkit.firebaseapp.com",
+            projectId: "rehan-toolkit",
+            storageBucket: "rehan-toolkit.firebasestorage.app",
+            messagingSenderId: "82287904145",
+            appId: "1:82287904145:web:872acd38a07b3dea24c630"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const db = getFirestore(app);
+
+        // Function to listen for messages in real-time
+        function listenForMessages() {
+            const q = query(collection(db, "anon_messages"), orderBy("timestamp", "desc"));
+            
+            onSnapshot(q, (snapshot) => {
+                const container = document.getElementById('messages-container');
+                container.innerHTML = "";
+
+                if (snapshot.empty) {
+                    container.innerHTML = `<div class="no-msg">Abhi tak koi anonymous message nahi aaya.</div>`;
+                    return;
+                }
+
+                snapshot.forEach((d) => {
+                    const data = d.data();
+                    const messageId = d.id;
+                    const date = new Date(data.timestamp).toLocaleString();
+
+                    container.innerHTML += `
+                        <div class="msg-card">
+                            <p class="msg-text">"${data.message}"</p>
+                            <p class="msg-time">${date}</p>
+                            <button class="btn-delete" onclick="deleteMessage('${messageId}')">Delete</button>
+                        </div>
+                    `;
+                });
+            });
+        }
+
+        // Function to delete a message
+        window.deleteMessage = async (id) => {
+            if (confirm("Kya aap ye message delete karna chahte hain?")) {
+                try {
+                    await deleteDoc(doc(db, "anon_messages", id));
+                } catch (e) {
+                    alert("Error deleting message: " + e.message);
+                }
+            }
+        };
+
+        // Start listening
+        listenForMessages();
+    </script>
+</body>
+</html>
